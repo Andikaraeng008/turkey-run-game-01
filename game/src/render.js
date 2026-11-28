@@ -112,6 +112,19 @@ export function drawTurkey(ctx, t, time) {
   ctx.beginPath();
   ctx.arc(hx + 4 * t.facing, hy - 3, 2.2, 0, Math.PI * 2);
   ctx.fill();
+  // Acorn shield: a golden ring around the turkey.
+  if (t.shield) {
+    ctx.strokeStyle = 'rgba(255,210,63,0.9)';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 46, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,243,214,0.5)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 52, 0, Math.PI * 2);
+    ctx.stroke();
+  }
   ctx.restore();
 }
 
@@ -237,6 +250,60 @@ function drawHayBale(ctx, x, y, w, h) {
     ctx.lineTo(x + 16 + i * (w / 4), y + h - 6);
     ctx.stroke();
   }
+}
+
+function drawPumpkin(ctx, x, groundY, s) {
+  ctx.save();
+  ctx.translate(x, groundY);
+  ctx.scale(s, s);
+  ctx.fillStyle = '#D97B29';
+  ctx.beginPath();
+  ctx.ellipse(0, -18, 30, 22, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#E8862E';
+  ctx.beginPath();
+  ctx.ellipse(-12, -18, 12, 20, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(12, -18, 12, 20, 0, 0, Math.PI * 2);
+  ctx.fill();
+  // Stem.
+  ctx.strokeStyle = '#2F6B2F';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(0, -38); ctx.lineTo(4, -48);
+  ctx.stroke();
+  // Jack-o'-lantern grin.
+  ctx.fillStyle = '#3A2410';
+  ctx.beginPath(); ctx.moveTo(-12, -22); ctx.lineTo(-6, -16); ctx.lineTo(-12, -12); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(12, -22); ctx.lineTo(6, -16); ctx.lineTo(12, -12); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(-14, -8); ctx.lineTo(14, -8); ctx.lineTo(0, -2); ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+
+// A red apple with stem and leaf, centred at (x, y).
+function drawAppleAt(ctx, x, y, s) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(s, s);
+  ctx.fillStyle = '#D63A2F';
+  ctx.beginPath();
+  ctx.arc(0, 0, 15, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.55)';
+  ctx.beginPath();
+  ctx.arc(-5, -5, 4, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#5A3A28';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(0, -14); ctx.lineTo(2, -21);
+  ctx.stroke();
+  ctx.fillStyle = '#2F6B2F';
+  ctx.beginPath();
+  ctx.ellipse(8, -18, 7, 4, -0.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
 }
 
 // A real oven: door, flickering fire window, chimney with steam, floor glow.
@@ -453,7 +520,7 @@ function drawBackground(ctx, stage, time) {
     ctx.fill();
     ctx.fillStyle = '#FFD23F';
     ctx.beginPath(); ctx.arc(500, 170, 8, 0, Math.PI * 2); ctx.fill();
-  } else {
+  } else if (stage.id === 3) {
     // Kitchen: checker tiles, window, rail with pans, shelf with jars.
     for (let y = 0; y < 4; y++) {
       for (let x = 0; x < 16; x++) {
@@ -496,6 +563,28 @@ function drawBackground(ctx, stage, time) {
       ctx.fillStyle = '#3A3A3A';
       ctx.fillRect(440 + i * 80, 132, 44, 10);
     });
+  } else {
+    // Garden (orchard): late-afternoon green, apple trees, pumpkin patch.
+    drawClouds(ctx, time, 2, 70);
+    ctx.fillStyle = '#FFE9A8';
+    ctx.beginPath();
+    ctx.arc(1100, 120, 46, 0, Math.PI * 2);
+    ctx.fill();
+    // Apple trees along the back.
+    drawTree(ctx, 140, 600, 1.15);
+    drawTree(ctx, 760, 600, 0.85);
+    drawTree(ctx, 1160, 600, 1.3);
+    // Pumpkin patch in the middle ground.
+    drawPumpkin(ctx, 300, GROUND_Y - 10, 1.0);
+    drawPumpkin(ctx, 420, GROUND_Y - 10, 0.8);
+    drawPumpkin(ctx, 900, GROUND_Y - 10, 1.1);
+    drawPumpkin(ctx, 1010, GROUND_Y - 10, 0.85);
+    // Wooden fence across the garden.
+    ctx.fillStyle = '#6B4423';
+    for (let x = 60; x < 1280; x += 110) ctx.fillRect(x, 510, 8, 90);
+    ctx.fillStyle = '#8A5A2B';
+    ctx.fillRect(60, 530, 1220, 8);
+    ctx.fillRect(60, 560, 1220, 8);
   }
 
   // Ground.
@@ -532,10 +621,24 @@ function drawBackground(ctx, stage, time) {
       ctx.lineTo(sx + 16, sy + 3);
       ctx.stroke();
     }
-  } else {
+  } else if (stage.id === 3) {
     // Kitchen floorboards.
     ctx.fillStyle = 'rgba(0,0,0,0.15)';
     for (let y = GROUND_Y + 34; y < CANVAS_H; y += 34) ctx.fillRect(0, y, CANVAS_W, 3);
+  } else {
+    // Garden ground: grass tufts + a pumpkin row along the bottom.
+    ctx.fillStyle = '#2F6B2F';
+    for (let i = 0; i < 20; i++) {
+      const gx = (i * 139 + 40) % 1280;
+      ctx.beginPath();
+      ctx.moveTo(gx, GROUND_Y + 100);
+      ctx.lineTo(gx + 4, GROUND_Y + 80);
+      ctx.lineTo(gx + 8, GROUND_Y + 100);
+      ctx.closePath();
+      ctx.fill();
+    }
+    drawPumpkin(ctx, 220, GROUND_Y + 96, 0.9);
+    drawPumpkin(ctx, 1060, GROUND_Y + 100, 1.0);
   }
   // Scattered autumn leaves (farmyard + barn).
   if (stage.id !== 3) {
@@ -610,6 +713,38 @@ function drawObstacles(ctx, world, time) {
         ctx.moveTo(o.x + 10, GROUND_Y + 2); ctx.lineTo(o.x + 28, GROUND_Y + 9);
         ctx.stroke();
       }
+    } else if (o.kind === 'apple') {
+      if (o.state === 'warn') {
+        // Flashing telegraph: red "!" + dashed guide + ground marker.
+        if (Math.floor(time * 8) % 2 === 0) {
+          ctx.fillStyle = 'rgba(214,58,47,0.85)';
+          ctx.beginPath();
+          ctx.ellipse(o.x, GROUND_Y + 6, 26, 7, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.font = 'bold 36px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('!', o.x, GROUND_Y - 110);
+          ctx.textAlign = 'left';
+          ctx.strokeStyle = 'rgba(214,58,47,0.6)';
+          ctx.lineWidth = 3;
+          ctx.setLineDash([10, 10]);
+          ctx.beginPath();
+          ctx.moveTo(o.x, 0);
+          ctx.lineTo(o.x, GROUND_Y - 130);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+      } else if (o.state === 'fall') {
+        drawAppleAt(ctx, o.x, o.y + 15, 1);
+      } else {
+        // Bruised apple sitting on the ground.
+        drawAppleAt(ctx, o.x, o.y + 15, 1);
+        ctx.fillStyle = 'rgba(58,36,16,0.7)';
+        ctx.font = 'bold 18px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('✕', o.x, o.y + 22);
+        ctx.textAlign = 'left';
+      }
     }
   }
   for (const h of world.haystacks) {
@@ -646,7 +781,7 @@ function drawObstacles(ctx, world, time) {
       ctx.beginPath();
       ctx.ellipse(p.x + 18, p.y + 42, 14, 7, 0, 0, Math.PI * 2);
       ctx.fill();
-    } else {
+    } else if (p.kind === 'feather') {
       // Golden feather, glowing.
       ctx.save();
       ctx.shadowColor = '#FFD23F';
@@ -659,6 +794,23 @@ function drawObstacles(ctx, world, time) {
       ctx.fillStyle = '#FFF3D6';
       ctx.font = 'bold 13px sans-serif';
       ctx.fillText('+500', p.x - 2, p.y + 52);
+    } else {
+      // Acorn: a shield pickup, glowing gold.
+      ctx.save();
+      ctx.shadowColor = '#FFD23F';
+      ctx.shadowBlur = 14;
+      ctx.fillStyle = '#C89B5A';
+      ctx.beginPath();
+      ctx.ellipse(p.x + 18, p.y + 18, 12, 15, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#6B4423';
+      ctx.beginPath();
+      ctx.ellipse(p.x + 18, p.y + 8, 12, 7, 0, Math.PI, 0);
+      ctx.fill();
+      ctx.restore();
+      ctx.fillStyle = '#FFF3D6';
+      ctx.font = 'bold 13px sans-serif';
+      ctx.fillText('SHIELD', p.x - 6, p.y + 52);
     }
   }
 }
@@ -673,11 +825,29 @@ export function drawHUD(ctx, game) {
   ctx.font = 'bold 24px sans-serif';
   ctx.textBaseline = 'middle';
   ctx.fillText(`SCORE ${game.score}`, 28, 41);
-  ctx.fillText(`${Math.floor(game.world.distanceM)} m`, 300, 41);
-  ctx.fillText(stage.label, 470, 41);
+  if (game.world.combo >= 2) {
+    ctx.fillStyle = '#FFD23F';
+    ctx.fillText(`COMBO x${game.world.combo}`, 28 + ctx.measureText(`SCORE ${game.score}`).width + 18, 41);
+    ctx.fillStyle = '#FFF3D6';
+  }
+  ctx.fillText(`${Math.floor(game.world.distanceM)} m`, 360, 41);
+  ctx.fillText(stage.label, 510, 41);
   ctx.fillText(`${Math.floor(game.time)}s`, 830, 41);
   for (let i = 0; i < MAX_LIVES; i++) {
     drawHeart(ctx, 960 + i * 34, 40, 26, i < game.lives);
+  }
+  // Acorn shield indicator: a gold "S" badge after the hearts.
+  if (game.turkey.shield) {
+    ctx.fillStyle = '#FFD23F';
+    ctx.beginPath();
+    ctx.arc(1052, 40, 12, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#3A2410';
+    ctx.font = 'bold 14px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('S', 1052, 41);
+    ctx.textAlign = 'left';
+    ctx.font = 'bold 24px sans-serif';
   }
   ctx.font = 'bold 15px sans-serif';
   ctx.fillStyle = '#FFD23F';
@@ -794,7 +964,7 @@ export function drawTitle(ctx, time) {
   ctx.font = '20px sans-serif';
   ctx.fillStyle = '#FFF3D6';
   ctx.fillText('The farmer is coming. Dodge the oven and the carving knife.', CANVAS_W / 2, 240);
-  ctx.fillText('Grab corn (+100) and golden feathers (+500). Hide in the haystacks!', CANVAS_W / 2, 270);
+  ctx.fillText('Chain corn for COMBO x5, feathers +500, acorns shield you!', CANVAS_W / 2, 270);
   const blink = Math.floor(time * 2) % 2 === 0;
   if (blink) {
     ctx.font = 'bold 30px sans-serif';
@@ -802,7 +972,7 @@ export function drawTitle(ctx, time) {
   }
   ctx.font = '17px sans-serif';
   ctx.fillText('WASD / Arrows move  •  SPACE jump / air-dash  •  H hide in hay  •  M mute', CANVAS_W / 2, 380);
-  ctx.fillText('Outrun the farmer through the Farmyard, the Barn and the Kitchen —', CANVAS_W / 2, 410);
+  ctx.fillText('Outrun the farmer through the Farmyard, Barn, Kitchen and Garden —', CANVAS_W / 2, 410);
   ctx.fillText('reach the forest at 1400 m and you are free!', CANVAS_W / 2, 436);
   ctx.textAlign = 'left';
   ctx.restore();
@@ -980,6 +1150,24 @@ export function drawGame(ctx, game, time) {
   drawTurkey(ctx, game.turkey, time);
   ctx.restore();
   drawParticles(ctx, game.particles);
+  // Stage-intro card, fading as its timer runs out.
+  if (game.banner) {
+    const a = Math.max(0, Math.min(1, game.banner.t));
+    ctx.save();
+    ctx.globalAlpha = a;
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#FFF3D6';
+    ctx.font = 'bold 56px sans-serif';
+    ctx.strokeStyle = '#5A3A28';
+    ctx.lineWidth = 8;
+    ctx.strokeText(game.banner.label, CANVAS_W / 2, 250);
+    ctx.fillText(game.banner.label, CANVAS_W / 2, 250);
+    ctx.font = 'bold 28px sans-serif';
+    ctx.fillStyle = '#FFD23F';
+    ctx.fillText(game.banner.sub, CANVAS_W / 2, 300);
+    ctx.textAlign = 'left';
+    ctx.restore();
+  }
   ctx.restore();
   drawHUD(ctx, game);
 }

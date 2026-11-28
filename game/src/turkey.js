@@ -11,6 +11,7 @@ export function createTurkey() {
     vx: 0, vy: 0, onGround: true, facing: 1,
     hidden: false, hideLeft: 0, nearHay: false,
     invulnLeft: 0, dashLeft: 0, dashedInAir: false,
+    shield: false, // acorn shield: blocks one hit, then breaks
     runCycle: 0, dead: false,
   };
 }

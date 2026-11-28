@@ -22,6 +22,8 @@ export function createGame(seed) {
     time: 0,
     shake: 0,
     muted: false,
+    stageId: 1, // current stage, for the intro banner
+    banner: null, // {label, sub, t} while a stage-intro card shows
     turkey: createTurkey(),
     farmer: createFarmer(),
     world: createWorld(seed || 1),
@@ -49,12 +51,40 @@ function resetRun() {
   game.lives = 3;
   game.time = 0;
   game.shake = 0;
+  game.stageId = 1;
+  game.banner = null;
   game.turkey = fresh.turkey;
   game.farmer = fresh.farmer;
   game.world = fresh.world;
   game.particles = createParticles();
   game.dustTimer = 0;
   audio.gobble();
+}
+
+function stageSub(stageId) {
+  return {
+    1: 'The farmyard — run!',
+    2: 'The barn — mind the knives!',
+    3: 'The kitchen — it is getting hot!',
+    4: 'The garden — watch the apples!',
+  }[stageId] || '';
+}
+
+// An acorn shield eats one hit whole: no life lost, brief invulnerability
+// and a gold burst. Returns true when the shield broke on this hit.
+function blockHitWithShield() {
+  if (!game.turkey.shield) return false;
+  game.turkey.shield = false;
+  game.turkey.invulnLeft = 1.0;
+  burst(game.particles, game.turkey.x + game.turkey.w / 2, game.turkey.y + game.turkey.h / 2, ['#FFD23F', '#FFF3D6'], 16, 260);
+  audio.pickup();
+  return true;
+}
+
+// A real hit breaks the corn chain as well as costing a life.
+function resetCombo() {
+  game.world.combo = 0;
+  game.world.comboTimer = 0;
 }
 
 function endRun(kind) {
@@ -93,6 +123,15 @@ function update(dt) {
 
   const stage = stageFor(game.world.distanceM);
   game.world.speed = 260 + stage.id * 22;
+  // New stage: flash its intro card.
+  if (stage.id !== game.stageId) {
+    game.stageId = stage.id;
+    game.banner = { label: stage.label, sub: stageSub(stage.id), t: 1.6 };
+  }
+  if (game.banner) {
+    game.banner.t -= dt;
+    if (game.banner.t <= 0) game.banner = null;
+  }
 
   updateTurkey(game.turkey, dt, input, game.world, audio);
   // Dust puffs at the turkey's feet while it runs.
@@ -105,7 +144,10 @@ function update(dt) {
   }
   const caught = updateFarmer(game.farmer, dt, game.turkey, stage.farmerBonus, audio);
   if (caught === 'caught') {
-    if (hurtTurkey(game.turkey, audio)) {
+    if (blockHitWithShield()) {
+      farmerKnockback(game.farmer);
+    } else if (hurtTurkey(game.turkey, audio)) {
+      resetCombo();
       game.lives -= 1;
       game.shake = 14;
       burst(game.particles, game.turkey.x + game.turkey.w / 2, game.turkey.y + game.turkey.h / 2, ['#D63A2F', '#8A5A2B', '#FFD23F'], 14, 260);
@@ -114,10 +156,13 @@ function update(dt) {
     }
   }
 
-  // Hazard hits: fence, oven heat, swinging knife.
+  // Hazard hits: fence, oven heat, swinging knife, falling apple.
   for (const r of hazardRects(game.world)) {
     if (turkeyHits(game.turkey, r)) {
-      if (hurtTurkey(game.turkey, audio)) {
+      if (blockHitWithShield()) {
+        // Shield ate it — no life lost, no combo lost.
+      } else if (hurtTurkey(game.turkey, audio)) {
+        resetCombo();
         game.lives -= 1;
         game.shake = 14;
         burst(game.particles, game.turkey.x + game.turkey.w / 2, game.turkey.y + game.turkey.h / 2, ['#D63A2F', '#8A5A2B', '#FFD23F'], 14, 260);
@@ -128,6 +173,11 @@ function update(dt) {
   }
 
   const earned = updateWorld(game.world, dt, stage.id, game.turkey);
+  if (game.world.shieldEarned) {
+    game.world.shieldEarned = false;
+    burst(game.particles, game.turkey.x + game.turkey.w / 2, game.turkey.y, ['#FFD23F', '#FFF3D6'], 16, 220);
+    audio.feather();
+  }
   if (earned > 0) {
     game.score += earned;
     burst(game.particles, game.turkey.x + game.turkey.w / 2, game.turkey.y, earned >= 500 ? ['#FFD23F', '#FFF3D6'] : ['#FFD23F', '#E8A33D'], earned >= 500 ? 16 : 10, 220);
