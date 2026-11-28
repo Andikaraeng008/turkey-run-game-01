@@ -1,6 +1,9 @@
 // world.js — stages, obstacles, pickups, haystacks and spawning.
 // One job: everything the turkey runs through. No drawing, no input.
-import { GROUND_Y, CORN_POINTS, FEATHER_POINTS, makeRng } from './config.js';
+import {
+  GROUND_Y, CORN_POINTS, FEATHER_POINTS, makeRng,
+  DROP_KNIFE_WARN_S, DROP_KNIFE_FALL_SPEED, DROP_KNIFE_STUCK_S,
+} from './config.js';
 
 export function createWorld(seed) {
   return {
@@ -22,7 +25,13 @@ function spawnObstacle(w, stageId) {
   const r = w.rng;
   const roll = r();
   const x = 1320;
-  if (stageId >= 3 && roll < 0.3) {
+  if (stageId >= 3 && roll < 0.16) {
+    // Kitchen: a carving knife drops from above — telegraphed first.
+    w.obstacles.push({
+      kind: 'dropknife', x, y: -170, w: 26, h: 130,
+      angle: 0, swing: 0, state: 'warn', t: DROP_KNIFE_WARN_S,
+    });
+  } else if (stageId >= 3 && roll < 0.3) {
     // Kitchen: hot oven zone on the ground.
     w.obstacles.push({ kind: 'oven', x, y: GROUND_Y - 74, w: 130, h: 74, angle: 0, swing: 0 });
   } else if (stageId >= 2 && roll < 0.55) {
@@ -55,7 +64,7 @@ export function updateWorld(w, dt, stageId, turkey) {
   for (const o of w.obstacles) o.x -= dx;
   for (const p of w.pickups) p.x -= dx;
   for (const h of w.haystacks) h.x -= dx;
-  w.obstacles = w.obstacles.filter((o) => o.x > -220);
+  w.obstacles = w.obstacles.filter((o) => o.x > -220 && !o.gone);
   w.pickups = w.pickups.filter((p) => p.x > -80 && !p.taken);
   w.haystacks = w.haystacks.filter((h) => h.x > -160);
 
@@ -64,6 +73,18 @@ export function updateWorld(w, dt, stageId, turkey) {
     if (o.kind === 'knife') {
       o.swing += dt * 2.4;
       o.angle = Math.sin(o.swing) * 0.85;
+    } else if (o.kind === 'dropknife') {
+      // Telegraph, then drop, then stick in the ground as a hazard.
+      if (o.state === 'warn') {
+        o.t -= dt;
+        if (o.t <= 0) { o.state = 'fall'; }
+      } else if (o.state === 'fall') {
+        o.y += DROP_KNIFE_FALL_SPEED * dt;
+        if (o.y >= GROUND_Y - 130) { o.y = GROUND_Y - 130; o.state = 'stuck'; o.t = DROP_KNIFE_STUCK_S; }
+      } else if (o.state === 'stuck') {
+        o.t -= dt;
+        if (o.t <= 0) o.gone = true;
+      }
     }
   }
 
@@ -113,6 +134,9 @@ export function hazardRects(w) {
       const tipX = o.x + Math.sin(o.angle) * 150;
       const tipY = o.y + 150 + Math.cos(o.angle) * 60;
       rects.push({ x: tipX - 16, y: tipY - 60, w: 32, h: 120, kind: 'knife' });
+    } else if (o.kind === 'dropknife' && o.state !== 'warn') {
+      // Falling or stuck blade: the whole blade is dangerous.
+      rects.push({ x: o.x - 14, y: o.y, w: 28, h: 130, kind: 'dropknife' });
     }
   }
   return rects;

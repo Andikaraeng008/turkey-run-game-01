@@ -18,6 +18,12 @@ export const HIDE_SECONDS = 3.5;
 export const INVULN_SECONDS = 2.0;
 export const FARMER_SIGHT_PX = 540;
 export const FARMER_CATCH_PX = 46;
+export const FARMER_CHASE_LEAD_S = 0.45; // chase runs at where the turkey is heading
+export const FARMER_CORNER_X = 220; // turkey pinned nearer the left edge than this
+export const FARMER_CORNER_BOOST = 1.15; // speed multiplier while cornering it
+export const DROP_KNIFE_WARN_S = 0.8; // flashing telegraph before the blade drops
+export const DROP_KNIFE_FALL_SPEED = 1500; // px/s of the falling blade
+export const DROP_KNIFE_STUCK_S = 1.4; // how long the stuck blade stays a hazard
 
 // Stage table: distance bands, names, palette keys, farmer speed bonus.
 export const STAGES = [

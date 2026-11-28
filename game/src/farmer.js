@@ -1,6 +1,9 @@
 // farmer.js — the farmer AI: patrol, chase, search, return.
 // One job: the farmer's state machine and movement. No drawing here.
-import { FARMER_SIGHT_PX, FARMER_CATCH_PX, TURKEY_X } from './config.js';
+import {
+  FARMER_SIGHT_PX, FARMER_CATCH_PX, TURKEY_X,
+  FARMER_CHASE_LEAD_S, FARMER_CORNER_X, FARMER_CORNER_BOOST,
+} from './config.js';
 
 export function createFarmer() {
   return {
@@ -26,7 +29,7 @@ export function updateFarmer(f, dt, turkey, stageBonus, audio) {
   f.spotted = false;
 
   if (f.state === 'patrol') {
-    f.speed = baseSpeed * 0.45 * f.patrolDir;
+    f.speed = baseSpeed * (0.45 + stageBonus * 0.1) * f.patrolDir;
     f.x += f.speed * dt;
     if (f.x > f.patrolAnchor + 130) f.patrolDir = -1;
     if (f.x < f.patrolAnchor - 90) f.patrolDir = 1;
@@ -36,7 +39,13 @@ export function updateFarmer(f, dt, turkey, stageBonus, audio) {
       audio.alarm();
     }
   } else if (f.state === 'chase') {
-    f.speed = baseSpeed * 1.12;
+    // Cornering: run at where the turkey is heading, not where it is,
+    // and close the trap faster when it is pinned near the left edge.
+    const leadX = turkey.x + (turkey.vx || 0) * FARMER_CHASE_LEAD_S;
+    const dir = leadX > f.x + f.w / 2 ? 1 : -1;
+    let chaseSpeed = baseSpeed * (1.12 + stageBonus * 0.25);
+    if (turkey.x < FARMER_CORNER_X) chaseSpeed *= FARMER_CORNER_BOOST;
+    f.speed = chaseSpeed * dir;
     f.x += f.speed * dt;
     f.lastSeenX = turkey.x;
     if (!canSee) {

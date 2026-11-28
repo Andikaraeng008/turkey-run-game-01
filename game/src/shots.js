@@ -15,19 +15,26 @@ function presetPlay(game) {
   game.turkey.y = 600 - 58;
   game.turkey.onGround = true;
   game.turkey.runCycle = 2.4;
-  game.farmer.x = 190;
+  game.farmer.x = 210;
   game.farmer.state = 'chase';
   game.farmer.walkCycle = 1.8;
   game.world.obstacles = [
+    { kind: 'fence', x: 620, y: 600 - 72, w: 34, h: 72, angle: 0, swing: 0 },
     { kind: 'fence', x: 760, y: 600 - 78, w: 34, h: 78, angle: 0, swing: 0 },
     { kind: 'knife', x: 1010, y: 150, w: 26, h: 190, angle: 0.5, swing: 0.5 },
     { kind: 'oven', x: 1120, y: 600 - 74, w: 130, h: 74, angle: 0, swing: 0 },
   ];
-  game.world.haystacks = [{ x: 520, y: 600 - 92, w: 110, h: 92 }];
+  game.world.haystacks = [
+    { x: 470, y: 600 - 92, w: 110, h: 92 },
+    { x: 880, y: 600 - 92, w: 110, h: 92 },
+  ];
   game.world.pickups = [
     { kind: 'corn', x: 430, y: 480, taken: false },
     { kind: 'corn', x: 486, y: 480, taken: false },
     { kind: 'corn', x: 542, y: 480, taken: false },
+    { kind: 'corn', x: 660, y: 500, taken: false },
+    { kind: 'corn', x: 716, y: 500, taken: false },
+    { kind: 'corn', x: 772, y: 500, taken: false },
     { kind: 'corn', x: 880, y: 520, taken: false },
     { kind: 'feather', x: 1080, y: 380, taken: false },
   ];
